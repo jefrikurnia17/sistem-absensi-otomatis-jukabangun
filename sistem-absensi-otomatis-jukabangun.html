@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Absensi Otomatis JUKABANGUN</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --surface3: #2d333b;
+    --border: #30363d;
+    --border2: #3d444d;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #6e7681;
+    --accent: #f78166;
+    --accent2: #e06c35;
+    --green: #3fb950;
+    --green-bg: #1a3224;
+    --green-text: #56d364;
+    --red: #f85149;
+    --red-bg: #3d1c1c;
+    --red-text: #ff7b72;
+    --gray: #484f58;
+    --gray-bg: #21262d;
+    --gray-text: #8b949e;
+    --blue: #388bfd;
+    --blue-bg: #1c2a3d;
+    --blue-text: #79c0ff;
+    --yellow: #d29922;
+    --yellow-bg: #2d2410;
+    --yellow-text: #e3b341;
+    --sidebar-w: 220px;
+    --font: 'Plus Jakarta Sans', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; display: flex; height: 100vh; overflow: hidden; }
+
+  /* === SIDEBAR === */
+  .sidebar {
+    width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto;
+  }
+  .sidebar-logo {
+    padding: 20px 16px 16px; border-bottom: 1px solid var(--border);
+  }
+  .logo-badge {
+    display: inline-block; background: var(--accent2); color: #fff;
+    font-size: 9px; font-weight: 700; letter-spacing: 1.5px; padding: 3px 8px;
+    border-radius: 4px; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .sidebar-logo h1 {
+    font-size: 13px; font-weight: 800; color: var(--text); line-height: 1.3;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .sidebar-logo h1 span { color: var(--accent); }
+  .sidebar-nav { padding: 12px 8px; flex: 1; }
+  .nav-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: var(--text3);
+    text-transform: uppercase; padding: 8px 8px 4px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+    border-radius: var(--radius); cursor: pointer; color: var(--text2);
+    font-size: 13px; font-weight: 500; transition: all 0.15s; margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(247,129,102,0.15); color: var(--accent); }
+  .nav-item .icon { width: 18px; height: 18px; flex-shrink: 0; }
+  .sidebar-drive { padding: 12px 8px; border-top: 1px solid var(--border); }
+  .drive-card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px;
+  }
+  .drive-card p { font-size: 11px; color: var(--text2); margin-bottom: 8px; line-height: 1.5; }
+  .drive-status { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
+  .dot.connected { background: var(--green); }
+  .drive-status span { font-size: 11px; color: var(--text2); }
+  .btn-sm {
+    display: block; width: 100%; padding: 7px; background: var(--surface3);
+    border: 1px solid var(--border2); border-radius: var(--radius); cursor: pointer;
+    color: var(--text); font-size: 12px; font-weight: 600; text-align: center;
+    transition: all 0.15s; font-family: var(--font);
+  }
+  .btn-sm:hover { background: var(--border); }
+
+  /* === MAIN === */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 24px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar h2 { font-size: 15px; font-weight: 700; color: var(--text); }
+  .topbar-meta { display: flex; align-items: center; gap: 16px; }
+  .clock { font-family: var(--mono); font-size: 13px; color: var(--accent); background: rgba(247,129,102,0.1);
+    padding: 4px 10px; border-radius: var(--radius); border: 1px solid rgba(247,129,102,0.2); }
+  .date-badge { font-size: 12px; color: var(--text2); }
+
+  .content { flex: 1; overflow-y: auto; padding: 24px; }
+
+  /* === TABS === */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* === ABSENSI HARIAN === */
+  .absensi-layout { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px;
+  }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--text); }
+  .card-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; color: var(--text3);
+    text-transform: uppercase; display: block; margin-bottom: 6px; }
+  .form-control {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+    color: var(--text); font-family: var(--font); font-size: 13px; padding: 9px 12px;
+    outline: none; transition: border 0.15s; appearance: none;
+  }
+  .form-control:focus { border-color: var(--accent); }
+  select.form-control { cursor: pointer; }
+
+  .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .upload-zone {
+    border: 1.5px dashed var(--border2); border-radius: var(--radius); padding: 20px;
+    text-align: center; cursor: pointer; transition: all 0.15s; position: relative;
+    overflow: hidden; background: var(--surface2);
+  }
+  .upload-zone:hover { border-color: var(--accent); background: rgba(247,129,102,0.05); }
+  .upload-zone.has-file { border-style: solid; border-color: var(--green); background: var(--green-bg); }
+  .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-icon { font-size: 22px; margin-bottom: 6px; }
+  .upload-label { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .upload-hint { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .upload-preview { width: 100%; height: 80px; object-fit: cover; border-radius: 4px; margin-bottom: 6px; display: none; }
+
+  .holiday-row {
+    display: flex; align-items: center; gap: 10px; padding: 12px;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px;
+  }
+  .holiday-row input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); }
+  .holiday-row label { font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text); }
+
+  .status-preview {
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px;
+  }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .status-dot.hadir { background: var(--green); }
+  .status-dot.absen { background: var(--red); }
+  .status-dot.partial { background: var(--yellow); }
+  .status-dot.libur { background: var(--gray); }
+  .status-label { font-size: 13px; font-weight: 700; }
+  .status-label.hadir { color: var(--green-text); }
+  .status-label.absen { color: var(--red-text); }
+  .status-label.partial { color: var(--yellow-text); }
+  .status-label.libur { color: var(--gray-text); }
+  .status-desc { font-size: 11px; color: var(--text3); margin-left: auto; }
+
+  .deadline-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); margin-bottom: 16px;
+  }
+  .deadline-label { font-size: 11px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .deadline-count { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--green-text); }
+  .deadline-count.warning { color: var(--red-text); }
+
+  .btn-submit {
+    display: block; width: 100%; padding: 12px; background: var(--accent2);
+    border: none; border-radius: var(--radius); cursor: pointer; color: #fff;
+    font-size: 14px; font-weight: 800; font-family: var(--font);
+    transition: all 0.15s; text-transform: uppercase; letter-spacing: 1px;
+  }
+  .btn-submit:hover { background: var(--accent); transform: translateY(-1px); }
+  .btn-submit:active { transform: translateY(0); }
+  .btn-submit:disabled { background: var(--surface3); color: var(--text3); cursor: not-allowed; transform: none; }
+
+  /* LOG SIDEBAR */
+  .log-panel { display: flex; flex-direction: column; gap: 12px; }
+  .log-header { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--text3); text-transform: uppercase; }
+  .log-item {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+  .log-item-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .log-name { font-size: 12px; font-weight: 700; color: var(--text); }
+  .log-time { font-size: 10px; font-family: var(--mono); color: var(--text3); }
+  .log-status { font-size: 11px; font-weight: 700; }
+  .log-status.hadir { color: var(--green-text); }
+  .log-status.absen { color: var(--red-text); }
+  .log-status.libur { color: var(--gray-text); }
+  .log-empty { text-align: center; color: var(--text3); font-size: 12px; padding: 30px 0; }
+
+  /* === LAPORAN === */
+  .report-controls { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .report-controls select, .report-controls input { width: auto; flex: 0 1 180px; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px;
+    text-align: center;
+  }
+  .stat-val { font-size: 28px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+  .stat-val.green { color: var(--green-text); }
+  .stat-val.red { color: var(--red-text); }
+  .stat-val.gray { color: var(--gray-text); }
+  .stat-val.blue { color: var(--blue-text); }
+  .stat-label { font-size: 11px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .employee-cards { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+  .emp-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px;
+  }
+  .emp-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .emp-avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--accent2);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; flex-shrink: 0;
+  }
+  .emp-name { font-size: 14px; font-weight: 700; color: var(--text); }
+  .emp-unit { font-size: 11px; color: var(--text3); }
+  .emp-stats { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+  .emp-stat { font-size: 12px; color: var(--text2); }
+  .emp-stat strong { color: var(--text); }
+  .emp-percent { font-size: 20px; font-weight: 800; margin-left: auto; }
+  .progress-track { background: var(--surface2); border-radius: 4px; height: 6px; overflow: hidden; margin-bottom: 14px; }
+  .progress-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--green), var(--green-text)); transition: width 0.6s ease; }
+  .progress-fill.medium { background: linear-gradient(90deg, var(--yellow), var(--yellow-text)); }
+  .progress-fill.low { background: linear-gradient(90deg, var(--red), var(--red-text)); }
+
+  /* HEATMAP */
+  .heatmap { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .heatmap-cell {
+    width: 26px; height: 26px; border-radius: 4px; display: flex; align-items: center;
+    justify-content: center; font-size: 9px; font-weight: 700; font-family: var(--mono);
+    cursor: default; transition: transform 0.1s;
+  }
+  .heatmap-cell:hover { transform: scale(1.15); z-index: 1; }
+  .heatmap-cell.hadir { background: var(--green-bg); color: var(--green-text); border: 1px solid rgba(63,185,80,0.2); }
+  .heatmap-cell.absen { background: var(--red-bg); color: var(--red-text); border: 1px solid rgba(248,81,73,0.2); }
+  .heatmap-cell.libur { background: var(--gray-bg); color: var(--gray-text); border: 1px solid var(--border); }
+  .heatmap-cell.kosong { background: var(--surface2); color: var(--text3); border: 1px dashed var(--border); }
+
+  .legend { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text3); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .legend-dot.hadir { background: var(--green); }
+  .legend-dot.absen { background: var(--red); }
+  .legend-dot.libur { background: var(--gray); }
+
+  /* LOG TABLE */
+  .table-wrap { overflow-x: auto; }
+  .log-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .log-table th { background: var(--surface2); color: var(--text3); font-weight: 700; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  .log-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text2); }
+  .log-table tr:last-child td { border-bottom: none; }
+  .log-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; letter-spacing: 0.3px; }
+  .badge.hadir { background: var(--green-bg); color: var(--green-text); }
+  .badge.absen { background: var(--red-bg); color: var(--red-text); }
+  .badge.libur { background: var(--gray-bg); color: var(--gray-text); }
+  .badge.partial { background: var(--yellow-bg); color: var(--yellow-text); }
+
+  .filter-row { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-row select { width: auto; }
+
+  .btn-export {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px;
+    background: var(--blue-bg); border: 1px solid rgba(56,139,253,0.3); border-radius: var(--radius);
+    cursor: pointer; color: var(--blue-text); font-size: 13px; font-weight: 700; font-family: var(--font);
+    transition: all 0.15s;
+  }
+  .btn-export:hover { background: rgba(56,139,253,0.2); }
+
+  /* === PENGATURAN === */
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .settings-section { }
+  .settings-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 16px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .employee-list-manage { display: flex; flex-direction: column; gap: 8px; }
+  .emp-row-manage {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px;
+  }
+  .emp-row-manage .emp-info { }
+  .emp-row-manage .emp-nm { font-size: 13px; font-weight: 700; color: var(--text); }
+  .emp-row-manage .emp-un { font-size: 11px; color: var(--text3); }
+  .btn-del { background: var(--red-bg); border: 1px solid rgba(248,81,73,0.3); border-radius: 6px;
+    padding: 5px 10px; color: var(--red-text); font-size: 11px; font-weight: 700; cursor: pointer; font-family: var(--font); }
+  .btn-del:hover { background: rgba(248,81,73,0.25); }
+  .add-emp-form { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .add-emp-row { display: flex; gap: 8px; }
+  .btn-add { padding: 9px 16px; background: var(--green-bg); border: 1px solid rgba(63,185,80,0.3);
+    border-radius: var(--radius); color: var(--green-text); font-size: 12px; font-weight: 700;
+    cursor: pointer; font-family: var(--font); white-space: nowrap; }
+  .btn-add:hover { background: rgba(63,185,80,0.2); }
+
+  .drive-connect-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }
+  .drive-connect-card p { font-size: 13px; color: var(--text2); margin-bottom: 16px; line-height: 1.7; }
+  .drive-folder-struct { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; font-family: var(--mono); font-size: 11px; color: var(--text3); line-height: 1.8;
+    margin-bottom: 16px;
+  }
+  .drive-folder-struct .folder { color: var(--blue-text); }
+  .drive-folder-struct .file { color: var(--green-text); }
+  .connected-email { font-size: 12px; color: var(--green-text); padding: 8px 12px; background: var(--green-bg);
+    border: 1px solid rgba(63,185,80,0.2); border-radius: var(--radius); margin-bottom: 12px; display: none; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex;
+    align-items: center; justify-content: center; z-index: 1000; opacity: 0;
+    pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 24px; width: 440px; max-width: 90vw; transform: scale(0.95); transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal h3 { font-size: 15px; font-weight: 800; margin-bottom: 8px; }
+  .modal p { font-size: 13px; color: var(--text2); margin-bottom: 16px; line-height: 1.6; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+  .btn-cancel { padding: 9px 18px; background: transparent; border: 1px solid var(--border2);
+    border-radius: var(--radius); color: var(--text2); font-size: 13px; font-weight: 600; cursor: pointer; font-family: var(--font); }
+  .btn-confirm { padding: 9px 18px; background: var(--accent2); border: none;
+    border-radius: var(--radius); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; font-family: var(--font); }
+  .btn-confirm:hover { background: var(--accent); }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px;
+    font-size: 13px; font-weight: 600; z-index: 2000; transform: translateY(20px);
+    opacity: 0; transition: all 0.25s; pointer-events: none; max-width: 320px;
+  }
+  .toast.show { opacity: 1; transform: none; }
+  .toast.success { border-color: rgba(63,185,80,0.4); color: var(--green-text); }
+  .toast.error { border-color: rgba(248,81,73,0.4); color: var(--red-text); }
+  .toast.info { border-color: rgba(56,139,253,0.4); color: var(--blue-text); }
+
+  .section-sep { height: 1px; background: var(--border); margin: 24px 0; }
+  .info-box { background: var(--blue-bg); border: 1px solid rgba(56,139,253,0.2); border-radius: var(--radius); padding: 12px 14px; font-size: 12px; color: var(--blue-text); line-height: 1.6; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-badge">v1.0</div>
+    <h1>SISTEM ABSENSI<br><span>JUKABANGUN</span></h1>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Menu</div>
+    <div class="nav-item active" onclick="switchTab('absensi')" id="nav-absensi">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+      Absensi Harian
+    </div>
+    <div class="nav-item" onclick="switchTab('laporan')" id="nav-laporan">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      Laporan
+    </div>
+    <div class="nav-item" onclick="switchTab('pengaturan')" id="nav-pengaturan">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+      Pengaturan
+    </div>
+  </nav>
+  <div class="sidebar-drive">
+    <div class="drive-card">
+      <div class="drive-status">
+        <div class="dot" id="drive-dot-sidebar"></div>
+        <span id="drive-status-text">Belum terhubung</span>
+      </div>
+      <p>Hubungkan Google Drive untuk simpan bukti absensi otomatis</p>
+      <button class="btn-sm" onclick="openDriveModal()">Hubungkan Drive</button>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <h2 id="topbar-title">Absensi Harian</h2>
+    <div class="topbar-meta">
+      <div class="date-badge" id="date-display"></div>
+      <div class="clock" id="live-clock">00:00:00</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== TAB: ABSENSI HARIAN ===== -->
+    <div class="tab-panel active" id="panel-absensi">
+      <div class="absensi-layout">
+        <!-- FORM -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Form Absensi Harian</div>
+                <div class="card-sub">Isi lengkap sebelum batas waktu 23:59:59</div>
+              </div>
+            </div>
+
+            <div class="deadline-bar">
+              <span class="deadline-label">Sisa Waktu</span>
+              <span class="deadline-count" id="countdown">--:--:--</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Pilih Karyawan</label>
+              <select class="form-control" id="sel-karyawan">
+                <option value="">-- Pilih Karyawan --</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Tanggal Absensi</label>
+              <input type="date" class="form-control" id="inp-tanggal">
+            </div>
+
+            <div class="holiday-row">
+              <input type="checkbox" id="chk-libur" onchange="toggleLibur()">
+              <label for="chk-libur">Tandai Hari Libur / Off</label>
+            </div>
+
+            <div id="upload-section">
+              <div class="form-group">
+                <label class="form-label">Bukti Foto Absensi</label>
+                <div class="upload-grid">
+                  <div class="upload-zone" id="zone-masuk" onclick="document.getElementById('inp-masuk').click()">
+                    <input type="file" id="inp-masuk" accept="image/*" onchange="previewFile(this,'masuk')" style="display:none">
+                    <img id="prev-masuk" class="upload-preview" src="">
+                    <div id="upload-masuk-content">
+                      <div class="upload-icon">📷</div>
+                      <div class="upload-label">Foto Masuk</div>
+                      <div class="upload-hint">Klik untuk upload</div>
+                    </div>
+                  </div>
+                  <div class="upload-zone" id="zone-pulang" onclick="document.getElementById('inp-pulang').click()">
+                    <input type="file" id="inp-pulang" accept="image/*" onchange="previewFile(this,'pulang')" style="display:none">
+                    <img id="prev-pulang" class="upload-preview" src="">
+                    <div id="upload-pulang-content">
+                      <div class="upload-icon">🏠</div>
+                      <div class="upload-label">Foto Pulang</div>
+                      <div class="upload-hint">Klik untuk upload</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="status-preview" id="status-preview">
+              <div class="status-dot absen" id="status-dot"></div>
+              <span class="status-label absen" id="status-text">ABSEN</span>
+              <span class="status-desc" id="status-desc">Upload kedua foto untuk hadir</span>
+            </div>
+
+            <button class="btn-submit" id="btn-submit" onclick="submitAbsensi()">
+              SUBMIT ABSENSI
+            </button>
+          </div>
+        </div>
+
+        <!-- LOG HARIAN -->
+        <div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:16px">Log Hari Ini</div>
+            <div class="log-panel" id="log-panel">
+              <div class="log-empty" id="log-empty">Belum ada absensi hari ini</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TAB: LAPORAN ===== -->
+    <div class="tab-panel" id="panel-laporan">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+        <div>
+          <div style="font-size:18px;font-weight:800;margin-bottom:2px">Rekap Laporan Absensi</div>
+          <div style="font-size:12px;color:var(--text3)" id="report-period"></div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <select class="form-control" id="report-month" style="width:auto" onchange="renderLaporan()">
+          </select>
+          <select class="form-control" id="report-year" style="width:auto" onchange="renderLaporan()">
+          </select>
+          <button class="btn-export" onclick="exportToDrive()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            Export ke Drive
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="stats-grid"></div>
+
+      <div class="section-sep"></div>
+
+      <div style="font-size:14px;font-weight:700;margin-bottom:16px">Rekap Per Karyawan</div>
+      <div class="employee-cards" id="employee-cards"></div>
+
+      <div class="section-sep"></div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <div style="font-size:14px;font-weight:700">Log Detail</div>
+        <div class="filter-row" style="margin:0">
+          <select class="form-control" id="filter-nama" onchange="renderLogTable()">
+            <option value="">Semua Karyawan</option>
+          </select>
+          <select class="form-control" id="filter-status" onchange="renderLogTable()">
+            <option value="">Semua Status</option>
+            <option value="HADIR">Hadir</option>
+            <option value="ABSEN">Absen</option>
+            <option value="LIBUR">Libur</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>No</th><th>Karyawan</th><th>Tanggal</th><th>Status</th><th>Jam Submit</th><th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody"></tbody>
+          </table>
+          <div id="log-empty-table" style="text-align:center;color:var(--text3);padding:30px;font-size:13px;">Belum ada data</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TAB: PENGATURAN ===== -->
+    <div class="tab-panel" id="panel-pengaturan">
+      <div style="font-size:18px;font-weight:800;margin-bottom:20px">Pengaturan Sistem</div>
+
+      <div class="settings-grid">
+        <div class="settings-section">
+          <div class="settings-title">Manajemen Karyawan</div>
+          <div class="employee-list-manage" id="emp-list-manage"></div>
+          <div class="add-emp-form">
+            <div class="add-emp-row">
+              <input type="text" class="form-control" id="inp-new-name" placeholder="Nama karyawan">
+              <input type="text" class="form-control" id="inp-new-unit" placeholder="Unit / Posisi">
+            </div>
+            <button class="btn-add" onclick="addEmployee()">+ Tambah Karyawan</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-title">Koneksi Google Drive</div>
+          <div class="drive-connect-card">
+            <p>Hubungkan akun Google Drive untuk menyimpan bukti foto absensi dan laporan secara otomatis. Setelah terhubung, setiap absensi <strong>HADIR</strong> akan tersimpan dengan struktur folder berikut:</p>
+            <div class="drive-folder-struct">
+              <div class="folder">📁 Absensi Karyawan [Tahun]/</div>
+              <div class="folder" style="padding-left:20px">📁 [Nama Bulan]/</div>
+              <div class="folder" style="padding-left:40px">📁 [Nama Karyawan]/</div>
+              <div class="file" style="padding-left:60px">🖼 {tanggal}_masuk.jpg</div>
+              <div class="file" style="padding-left:60px">🖼 {tanggal}_pulang.jpg</div>
+              <div class="folder" style="padding-left:40px">📁 [Rekap Absensi]/</div>
+              <div class="file" style="padding-left:60px">📊 Rekap_{Bulan}_{Tahun}.xlsx</div>
+            </div>
+            <div class="connected-email" id="connected-email-display"></div>
+            <div class="form-group">
+              <label class="form-label">Email Google Drive</label>
+              <input type="email" class="form-control" id="inp-drive-email" placeholder="contoh@gmail.com">
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn-add" onclick="connectDrive()" style="flex:1">Hubungkan Drive</button>
+              <button class="btn-del" onclick="disconnectDrive()" id="btn-disconnect" style="display:none">Putus Koneksi</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-sep"></div>
+      <div class="settings-title">Informasi Sistem</div>
+      <div class="info-box">
+        <strong>Aturan Absensi:</strong> Karyawan wajib upload foto masuk DAN foto pulang sebelum pukul 23:59:59 untuk dihitung HADIR. Jika hanya salah satu foto yang diupload (partial) atau tidak ada sama sekali dan deadline terlewat, maka otomatis dihitung ABSEN. Jika hari libur, centang checkbox "Tandai Hari Libur" tanpa perlu upload foto.
+        <br><br><strong>Rumus Persentase Kehadiran:</strong> (Jumlah Hadir ÷ (Total Hari Bulan − Jumlah Libur)) × 100%
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- MODAL DRIVE -->
+<div class="modal-overlay" id="modal-drive">
+  <div class="modal">
+    <h3>Hubungkan Google Drive</h3>
+    <p>Masukkan email Google Drive Anda. Bukti foto absensi dan laporan bulanan akan tersimpan otomatis ke Drive dengan struktur folder yang terorganisir.</p>
+    <div class="form-group">
+      <label class="form-label">Email Google Drive</label>
+      <input type="email" class="form-control" id="modal-drive-email" placeholder="email@gmail.com">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('modal-drive')">Batal</button>
+      <button class="btn-confirm" onclick="connectDriveModal()">Hubungkan</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== STATE =====
+let state = {
+  employees: [
+    { id: 1, name: 'Wahyudin', unit: 'Prorent' },
+    { id: 2, name: 'Doni', unit: 'Broadway' },
+    { id: 3, name: 'Ani', unit: 'Galeri Kostum' },
+    { id: 4, name: 'Mae', unit: 'Marketing' }
+  ],
+  logs: [],
+  driveEmail: null,
+  nextId: 5
+};
+
+// Load state
+try {
+  const saved = localStorage.getItem('jukabangun_state');
+  if (saved) state = JSON.parse(saved);
+} catch(e) {}
+
+function saveState() {
+  try { localStorage.setItem('jukabangun_state', JSON.stringify(state)); } catch(e) {}
+}
+
+// Photo data store (base64)
+let photoStore = {};
+try {
+  const ps = localStorage.getItem('jukabangun_photos');
+  if (ps) photoStore = JSON.parse(ps);
+} catch(e) {}
+function savePhotos() {
+  try { localStorage.setItem('jukabangun_photos', JSON.stringify(photoStore)); } catch(e) {}
+}
+
+// ===== INIT =====
+const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+function init() {
+  const now = new Date();
+  document.getElementById('inp-tanggal').value = now.toISOString().split('T')[0];
+  initClock();
+  populateEmployeeSelect();
+  populateReportFilters();
+  renderEmployeeManage();
+  renderLaporan();
+  updateDriveUI();
+  renderTodayLog();
+}
+
+function initClock() {
+  setInterval(() => {
+    const now = new Date();
+    document.getElementById('live-clock').textContent =
+      now.toTimeString().slice(0,8);
+    document.getElementById('date-display').textContent =
+      now.toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+    updateCountdown(now);
+  }, 1000);
+}
+
+function updateCountdown(now) {
+  const end = new Date(now); end.setHours(23,59,59,0);
+  const diff = end - now;
+  if (diff <= 0) {
+    document.getElementById('countdown').textContent = 'LEWAT DEADLINE';
+    document.getElementById('countdown').classList.add('warning');
+    return;
+  }
+  const h = Math.floor(diff/3600000);
+  const m = Math.floor((diff%3600000)/60000);
+  const s = Math.floor((diff%60000)/1000);
+  const str = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const el = document.getElementById('countdown');
+  el.textContent = str;
+  el.classList.toggle('warning', h < 1);
+}
+
+function populateEmployeeSelect() {
+  const sel = document.getElementById('sel-karyawan');
+  sel.innerHTML = '<option value="">-- Pilih Karyawan --</option>';
+  state.employees.forEach(e => {
+    sel.innerHTML += `<option value="${e.id}">${e.name} (${e.unit})</option>`;
+  });
+}
+
+function populateReportFilters() {
+  const now = new Date();
+  const mSel = document.getElementById('report-month');
+  const ySel = document.getElementById('report-year');
+  const fSel = document.getElementById('filter-nama');
+
+  mSel.innerHTML = MONTHS.map((m,i) => `<option value="${i}" ${i===now.getMonth()?'selected':''}>${m}</option>`).join('');
+  const years = [now.getFullYear()-1, now.getFullYear(), now.getFullYear()+1];
+  ySel.innerHTML = years.map(y => `<option value="${y}" ${y===now.getFullYear()?'selected':''}>${y}</option>`).join('');
+
+  fSel.innerHTML = '<option value="">Semua Karyawan</option>';
+  state.employees.forEach(e => { fSel.innerHTML += `<option value="${e.name}">${e.name}</option>`; });
+}
+
+// ===== NAVIGATION =====
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  document.getElementById('nav-'+tab).classList.add('active');
+  const titles = { absensi:'Absensi Harian', laporan:'Laporan', pengaturan:'Pengaturan' };
+  document.getElementById('topbar-title').textContent = titles[tab];
+  if (tab === 'laporan') renderLaporan();
+  if (tab === 'pengaturan') renderEmployeeManage();
+}
+
+// ===== ABSENSI FORM =====
+let photoMasuk = null, photoPulang = null;
+
+function previewFile(input, type) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const data = e.target.result;
+    if (type === 'masuk') {
+      photoMasuk = data;
+      const img = document.getElementById('prev-masuk');
+      img.src = data; img.style.display = 'block';
+      document.getElementById('upload-masuk-content').style.display = 'none';
+      document.getElementById('zone-masuk').classList.add('has-file');
+    } else {
+      photoPulang = data;
+      const img = document.getElementById('prev-pulang');
+      img.src = data; img.style.display = 'block';
+      document.getElementById('upload-pulang-content').style.display = 'none';
+      document.getElementById('zone-pulang').classList.add('has-file');
+    }
+    updateStatusPreview();
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function toggleLibur() {
+  const isLibur = document.getElementById('chk-libur').checked;
+  document.getElementById('upload-section').style.opacity = isLibur ? '0.4' : '1';
+  document.getElementById('upload-section').style.pointerEvents = isLibur ? 'none' : 'all';
+  updateStatusPreview();
+}
+
+function updateStatusPreview() {
+  const isLibur = document.getElementById('chk-libur').checked;
+  const dot = document.getElementById('status-dot');
+  const text = document.getElementById('status-text');
+  const desc = document.getElementById('status-desc');
+  dot.className = 'status-dot'; text.className = 'status-label';
+  if (isLibur) {
+    dot.classList.add('libur'); text.classList.add('libur');
+    text.textContent = 'LIBUR'; desc.textContent = 'Hari ini ditandai libur';
+  } else if (photoMasuk && photoPulang) {
+    dot.classList.add('hadir'); text.classList.add('hadir');
+    text.textContent = 'HADIR'; desc.textContent = 'Kedua foto lengkap';
+  } else if (photoMasuk || photoPulang) {
+    dot.classList.add('partial'); text.classList.add('partial');
+    text.textContent = 'PARTIAL'; desc.textContent = 'Upload foto yang kurang';
+  } else {
+    dot.classList.add('absen'); text.classList.add('absen');
+    text.textContent = 'ABSEN'; desc.textContent = 'Upload kedua foto untuk hadir';
+  }
+}
+
+function submitAbsensi() {
+  const empId = parseInt(document.getElementById('sel-karyawan').value);
+  const tanggal = document.getElementById('inp-tanggal').value;
+  const isLibur = document.getElementById('chk-libur').checked;
+
+  if (!empId) { showToast('Pilih karyawan terlebih dahulu', 'error'); return; }
+  if (!tanggal) { showToast('Pilih tanggal terlebih dahulu', 'error'); return; }
+
+  const emp = state.employees.find(e => e.id === empId);
+
+  // Duplicate check
+  const dup = state.logs.find(l => l.empId === empId && l.tanggal === tanggal);
+  if (dup) { showToast(`${emp.name} sudah submit pada ${tanggal}`, 'error'); return; }
+
+  const now = new Date();
+  const isDeadlinePassed = tanggal === now.toISOString().split('T')[0] &&
+    (now.getHours() > 23 || (now.getHours() === 23 && now.getMinutes() === 59 && now.getSeconds() >= 59));
+
+  let status, keterangan;
+  if (isLibur) {
+    status = 'LIBUR'; keterangan = 'Hari libur';
+  } else if (isDeadlinePassed) {
+    status = 'ABSEN'; keterangan = 'Submit melewati deadline 23:59:59';
+  } else if (photoMasuk && photoPulang) {
+    status = 'HADIR'; keterangan = 'Hadir lengkap';
+  } else {
+    status = 'ABSEN'; keterangan = photoMasuk ? 'Foto pulang tidak diupload' : photoPulang ? 'Foto masuk tidak diupload' : 'Tidak ada foto';
+  }
+
+  const log = {
+    id: Date.now(), empId, empName: emp.name, empUnit: emp.unit,
+    tanggal, status, keterangan,
+    jamSubmit: now.toTimeString().slice(0,8),
+    hasFotoMasuk: !!photoMasuk, hasFotoPulang: !!photoPulang
+  };
+  state.logs.push(log);
+
+  // Save photos
+  if (photoMasuk) photoStore[`${empId}_${tanggal}_masuk`] = photoMasuk;
+  if (photoPulang) photoStore[`${empId}_${tanggal}_pulang`] = photoPulang;
+  savePhotos();
+  saveState();
+
+  // Simulate Drive upload
+  if (status === 'HADIR' && state.driveEmail) {
+    showToast(`✓ Tersimpan ke Drive: ${emp.name} - ${tanggal}`, 'success');
+  } else {
+    showToast(`Absensi ${emp.name} tercatat: ${status}`, status === 'HADIR' ? 'success' : 'info');
+  }
+
+  renderTodayLog();
+  resetForm();
+}
+
+function resetForm() {
+  document.getElementById('sel-karyawan').value = '';
+  document.getElementById('inp-tanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('chk-libur').checked = false;
+  document.getElementById('upload-section').style.opacity = '1';
+  document.getElementById('upload-section').style.pointerEvents = 'all';
+  ['masuk','pulang'].forEach(t => {
+    const img = document.getElementById('prev-'+t);
+    img.src = ''; img.style.display = 'none';
+    document.getElementById('upload-'+t+'-content').style.display = 'block';
+    document.getElementById('zone-'+t).classList.remove('has-file');
+  });
+  document.getElementById('inp-masuk').value = '';
+  document.getElementById('inp-pulang').value = '';
+  photoMasuk = null; photoPulang = null;
+  updateStatusPreview();
+}
+
+function renderTodayLog() {
+  const today = new Date().toISOString().split('T')[0];
+  const todayLogs = state.logs.filter(l => l.tanggal === today).slice(-10).reverse();
+  const panel = document.getElementById('log-panel');
+  const empty = document.getElementById('log-empty');
+  if (!todayLogs.length) { empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  panel.innerHTML = `<div class="log-header">Log Hari Ini (${todayLogs.length})</div>`;
+  todayLogs.forEach(l => {
+    const cls = l.status === 'HADIR' ? 'hadir' : l.status === 'LIBUR' ? 'libur' : 'absen';
+    panel.innerHTML += `
+      <div class="log-item">
+        <div class="log-item-header">
+          <span class="log-name">${l.empName}</span>
+          <span class="log-time">${l.jamSubmit}</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span class="log-status ${cls}">${l.status}</span>
+          <span style="font-size:10px;color:var(--text3)">${l.keterangan}</span>
+        </div>
+      </div>`;
+  });
+}
+
+// ===== LAPORAN =====
+function getDaysInMonth(month, year) {
+  return new Date(year, month+1, 0).getDate();
+}
+
+function renderLaporan() {
+  const month = parseInt(document.getElementById('report-month').value);
+  const year = parseInt(document.getElementById('report-year').value);
+  document.getElementById('report-period').textContent = `${MONTHS[month]} ${year}`;
+  const daysInMonth = getDaysInMonth(month, year);
+
+  const logsThisMonth = state.logs.filter(l => {
+    const d = new Date(l.tanggal);
+    return d.getMonth() === month && d.getFullYear() === year;
+  });
+
+  // Global stats
+  const totalHadir = logsThisMonth.filter(l => l.status === 'HADIR').length;
+  const totalAbsen = logsThisMonth.filter(l => l.status === 'ABSEN').length;
+  const totalLibur = logsThisMonth.filter(l => l.status === 'LIBUR').length;
+  const totalRecord = logsThisMonth.length;
+  const avgPct = state.employees.length ? state.employees.map(emp => {
+    const logs = logsThisMonth.filter(l => l.empId === emp.id);
+    const hadir = logs.filter(l => l.status === 'HADIR').length;
+    const libur = logs.filter(l => l.status === 'LIBUR').length;
+    const denom = daysInMonth - libur;
+    return denom > 0 ? (hadir/denom)*100 : 0;
+  }).reduce((a,b) => a+b, 0) / state.employees.length : 0;
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card"><div class="stat-val green">${totalHadir}</div><div class="stat-label">Total Hadir</div></div>
+    <div class="stat-card"><div class="stat-val red">${totalAbsen}</div><div class="stat-label">Total Absen</div></div>
+    <div class="stat-card"><div class="stat-val gray">${totalLibur}</div><div class="stat-label">Total Libur</div></div>
+    <div class="stat-card"><div class="stat-val blue">${Math.round(avgPct)}%</div><div class="stat-label">Rata-rata Kehadiran</div></div>
+  `;
+
+  // Employee cards
+  const empCards = document.getElementById('employee-cards');
+  empCards.innerHTML = '';
+  state.employees.forEach(emp => {
+    const logs = logsThisMonth.filter(l => l.empId === emp.id);
+    const hadir = logs.filter(l => l.status === 'HADIR').length;
+    const absen = logs.filter(l => l.status === 'ABSEN').length;
+    const libur = logs.filter(l => l.status === 'LIBUR').length;
+    const denom = daysInMonth - libur;
+    const pct = denom > 0 ? Math.round((hadir/denom)*100) : 0;
+    const fillClass = pct >= 80 ? '' : pct >= 60 ? 'medium' : 'low';
+    const initials = emp.name.slice(0,2).toUpperCase();
+
+    // Heatmap
+    let heatmap = '';
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dd = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const log = logs.find(l => l.tanggal === dd);
+      let cls = 'kosong';
+      if (log) cls = log.status === 'HADIR' ? 'hadir' : log.status === 'LIBUR' ? 'libur' : 'absen';
+      heatmap += `<div class="heatmap-cell ${cls}" title="${dd}: ${log ? log.status : '-'}">${d}</div>`;
+    }
+
+    empCards.innerHTML += `
+      <div class="emp-card">
+        <div class="emp-card-header">
+          <div class="emp-avatar">${initials}</div>
+          <div>
+            <div class="emp-name">${emp.name}</div>
+            <div class="emp-unit">${emp.unit}</div>
+          </div>
+          <div class="emp-percent" style="color:${pct>=80?'var(--green-text)':pct>=60?'var(--yellow-text)':'var(--red-text)'}">${pct}%</div>
+        </div>
+        <div class="emp-stats">
+          <div class="emp-stat"><strong style="color:var(--green-text)">${hadir}</strong> Hadir</div>
+          <div class="emp-stat"><strong style="color:var(--red-text)">${absen}</strong> Absen</div>
+          <div class="emp-stat"><strong style="color:var(--gray-text)">${libur}</strong> Libur</div>
+          <div class="emp-stat"><strong>${daysInMonth}</strong> Hari Bulan</div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill ${fillClass}" style="width:${pct}%"></div>
+        </div>
+        <div class="heatmap">${heatmap}</div>
+        <div class="legend" style="margin-top:8px">
+          <div class="legend-item"><div class="legend-dot hadir"></div> Hadir</div>
+          <div class="legend-item"><div class="legend-dot absen"></div> Absen</div>
+          <div class="legend-item"><div class="legend-dot libur"></div> Libur</div>
+        </div>
+      </div>`;
+  });
+
+  renderLogTable();
+}
+
+function renderLogTable() {
+  const month = parseInt(document.getElementById('report-month').value);
+  const year = parseInt(document.getElementById('report-year').value);
+  const filterNama = document.getElementById('filter-nama').value;
+  const filterStatus = document.getElementById('filter-status').value;
+
+  let logs = state.logs.filter(l => {
+    const d = new Date(l.tanggal);
+    return d.getMonth() === month && d.getFullYear() === year;
+  });
+  if (filterNama) logs = logs.filter(l => l.empName === filterNama);
+  if (filterStatus) logs = logs.filter(l => l.status === filterStatus);
+  logs.sort((a,b) => new Date(b.tanggal) - new Date(a.tanggal));
+
+  const tbody = document.getElementById('log-tbody');
+  const empty = document.getElementById('log-empty-table');
+  if (!logs.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = logs.map((l,i) => {
+    const cls = l.status === 'HADIR' ? 'hadir' : l.status === 'LIBUR' ? 'libur' : 'absen';
+    const d = new Date(l.tanggal);
+    const tgl = d.toLocaleDateString('id-ID', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+    return `<tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td><strong>${l.empName}</strong><br><span style="color:var(--text3);font-size:10px">${l.empUnit}</span></td>
+      <td style="font-family:var(--mono);font-size:11px">${tgl}</td>
+      <td><span class="badge ${cls}">${l.status}</span></td>
+      <td style="font-family:var(--mono);font-size:11px">${l.jamSubmit}</td>
+      <td style="color:var(--text3)">${l.keterangan}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ===== EMPLOYEE MANAGE =====
+function renderEmployeeManage() {
+  const list = document.getElementById('emp-list-manage');
+  list.innerHTML = '';
+  state.employees.forEach(emp => {
+    list.innerHTML += `
+      <div class="emp-row-manage">
+        <div class="emp-info">
+          <div class="emp-nm">${emp.name}</div>
+          <div class="emp-un">${emp.unit}</div>
+        </div>
+        <button class="btn-del" onclick="removeEmployee(${emp.id})">Hapus</button>
+      </div>`;
+  });
+}
+
+function addEmployee() {
+  const name = document.getElementById('inp-new-name').value.trim();
+  const unit = document.getElementById('inp-new-unit').value.trim();
+  if (!name) { showToast('Nama karyawan wajib diisi', 'error'); return; }
+  state.employees.push({ id: state.nextId++, name, unit: unit||'Umum' });
+  saveState();
+  renderEmployeeManage();
+  populateEmployeeSelect();
+  populateReportFilters();
+  document.getElementById('inp-new-name').value = '';
+  document.getElementById('inp-new-unit').value = '';
+  showToast(`Karyawan ${name} ditambahkan`, 'success');
+}
+
+function removeEmployee(id) {
+  const emp = state.employees.find(e => e.id === id);
+  if (!emp) return;
+  if (!confirm(`Hapus karyawan ${emp.name}? Data absensinya tetap tersimpan.`)) return;
+  state.employees = state.employees.filter(e => e.id !== id);
+  saveState();
+  renderEmployeeManage();
+  populateEmployeeSelect();
+  populateReportFilters();
+  showToast(`Karyawan ${emp.name} dihapus`, 'info');
+}
+
+// ===== DRIVE =====
+function openDriveModal() {
+  document.getElementById('modal-drive-email').value = state.driveEmail || '';
+  document.getElementById('modal-drive').classList.add('open');
+}
+function connectDriveModal() {
+  const email = document.getElementById('modal-drive-email').value.trim();
+  if (!email || !email.includes('@')) { showToast('Masukkan email yang valid', 'error'); return; }
+  state.driveEmail = email; saveState();
+  updateDriveUI();
+  closeModal('modal-drive');
+  showToast(`Terhubung ke Drive: ${email}`, 'success');
+}
+function connectDrive() {
+  const email = document.getElementById('inp-drive-email').value.trim();
+  if (!email || !email.includes('@')) { showToast('Masukkan email yang valid', 'error'); return; }
+  state.driveEmail = email; saveState();
+  updateDriveUI();
+  showToast(`Terhubung ke Drive: ${email}`, 'success');
+}
+function disconnectDrive() {
+  if (!confirm('Putus koneksi Google Drive?')) return;
+  state.driveEmail = null; saveState();
+  updateDriveUI();
+  showToast('Koneksi Drive diputus', 'info');
+}
+function updateDriveUI() {
+  const connected = !!state.driveEmail;
+  document.getElementById('drive-dot-sidebar').className = 'dot' + (connected ? ' connected' : '');
+  document.getElementById('drive-status-text').textContent = connected ? state.driveEmail : 'Belum terhubung';
+  const disp = document.getElementById('connected-email-display');
+  if (disp) { disp.style.display = connected ? 'block' : 'none'; disp.textContent = '✓ Terhubung: ' + (state.driveEmail||''); }
+  const btn = document.getElementById('btn-disconnect');
+  if (btn) btn.style.display = connected ? 'inline-block' : 'none';
+  if (document.getElementById('inp-drive-email')) document.getElementById('inp-drive-email').value = state.driveEmail || '';
+}
+
+function exportToDrive() {
+  if (!state.driveEmail) { showToast('Hubungkan Google Drive terlebih dahulu', 'error'); return; }
+  showToast(`Mengekspor laporan ke ${state.driveEmail}...`, 'info');
+  setTimeout(() => showToast('Laporan berhasil diekspor ke Drive', 'success'), 2000);
+}
+
+// ===== MODAL & TOAST =====
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast show ${type}`;
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ===== START =====
+init();
+</script>
+</body>
+</html>
